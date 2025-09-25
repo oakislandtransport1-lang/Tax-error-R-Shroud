@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Video Wall (Dual Format)</title>
+<style>
+  body { margin:0; background:#0b0f17; overflow:hidden; font-family:sans-serif; color:white; }
+  #stage { position:relative; height:100vh; width:100vw; }
+  .video-clone { position:absolute; width:240px; height:135px; border-radius:12px; overflow:hidden;
+                 box-shadow:0 10px 30px rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.08);
+                 animation: float 18s linear infinite; }
+  .video-clone video { width:100%; height:100%; object-fit:cover; display:block; }
+  @keyframes float {
+    0%   { transform: translate(var(--x0), var(--y0)) rotate(var(--r0)); }
+    25%  { transform: translate(var(--x1), var(--y1)) rotate(var(--r1)); }
+    50%  { transform: translate(var(--x2), var(--y2)) rotate(var(--r2)); }
+    75%  { transform: translate(var(--x3), var(--y3)) rotate(var(--r3)); }
+    100% { transform: translate(var(--x4), var(--y4)) rotate(var(--r4)); }
+  }
+  .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.6); flex-direction:column; gap:20px; }
+  .btn { border:none; border-radius:14px; padding:1rem 1.2rem; font-weight:800; cursor:pointer; background:#2563eb; color:white; }
+  .msg { color:#9fb3c8; text-align:center; max-width:700px; }
+</style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="overlay" class="overlay">
+    <div class="msg">Click or tap to start the video wall</div>
+    <button id="start" class="btn">Start</button>
+  </div>
+<script>
+  const stage = document.getElementById('stage');
+  const overlay = document.getElementById('overlay');
+  let clones = [];
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+  function makeKeyframeVars(w,h){
+    const pts = Array.from({length:5}, ()=>({x:rand(-60,w-180),y:rand(-60,h-120),r:rand(-12,12)}));
+    return {'--x0':pts[0].x+'px','--y0':pts[0].y+'px','--r0':pts[0].r+'deg',
+            '--x1':pts[1].x+'px','--y1':pts[1].y+'px','--r1':pts[1].r+'deg',
+            '--x2':pts[2].x+'px','--y2':pts[2].y+'px','--r2':pts[2].r+'deg',
+            '--x3':pts[3].x+'px','--y3':pts[3].y+'px','--r3':pts[3].r+'deg',
+            '--x4':pts[4].x+'px','--y4':pts[4].y+'px','--r4':pts[4].r+'deg'};
+  }
+  function createClone(){
+    const wrap=document.createElement('div'); wrap.className='video-clone';
+    const v=document.createElement('video'); v.loop=true; v.muted=true; v.playsInline=true;
+    v.innerHTML = `
+      <source src="video.mp4" type="video/mp4">
+      <source src="video.webm" type="video/webm">
+    `;
+    wrap.appendChild(v);
+    const w=window.innerWidth,h=window.innerHeight;
+    Object.assign(wrap.style, makeKeyframeVars(w,h));
+    wrap.style.animationDuration = rand(10,28)+'s';
+    wrap.style.animationDelay = -rand(0,20)+'s';
+    stage.appendChild(wrap);
+    clones.push(wrap);
+  }
+  function startWall(count=24){
+    for(let i=0;i<count;i++) createClone();
+    document.querySelectorAll('video').forEach(v=>{ v.autoplay=true; v.play().catch(()=>{}); });
+  }
+  function go(){ overlay.remove(); startWall(); }
+  document.getElementById('start').addEventListener('click', go);
+  overlay.addEventListener('click', go);
+  window.addEventListener('resize',()=>{
+    const w=window.innerWidth,h=window.innerHeight;
+    clones.forEach(c=>Object.assign(c.style, makeKeyframeVars(w,h)));
+  });
+</script>
+</body>
+</html>
